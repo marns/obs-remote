@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS Remote - Mini Client</title>
+  <!-- Load obs-websocket-js as an ES module -->
+  <style>
+    :root { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial; }
+    body { margin: 0; background: #0f1320; color: #e8eefc; }
+    .wrap { max-width: 900px; margin: 24px auto; padding: 16px; }
+    h1 { margin: 0 0 16px; font-size: 22px; }
+    .card { background: #171b2e; border: 1px solid #232a4a; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    label { font-size: 12px; opacity: 0.9; }
+    input, select { background: #0e1222; color: #e8eefc; border: 1px solid #2a335a; border-radius: 8px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus { border-color: #4f7cff; box-shadow: 0 0 0 2px #4f7cff33; }
+    button { background: #2a335a; color: #e8eefc; border: 1px solid #3a4578; padding: 8px 12px; border-radius: 10px; cursor: pointer; }
+    button.primary { background: #3b82f6; border-color: #2563eb; }
+    button.warn { background: #ef4444; border-color: #dc2626; }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+    .status { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 999px; font-size: 12px; border: 1px solid #2a335a; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #999; }
+    .dot.ok { background: #22c55e; }
+    .dot.bad { background: #ef4444; }
+    .muted { color: #fca5a5; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .help { font-size: 12px; opacity: .8; }
+    code { background:#0e1222; padding:2px 6px; border:1px solid #2a335a; border-radius:6px; }
+    .github-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      opacity: 0.8;
+      transition: opacity 0.3s ease;
+    }
+
+    .github-link:hover {
+        opacity: 1;
+    }
+
+    .github-link svg {
+        width: 100%;
+        height: 100%;
+        fill: white;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <h1 style="margin:0">🎛️ OBS Remote — Mini Client</h1>
+      <a href="https://github.com/marns/obs-remote" class="github-link" aria-label="View source on GitHub">
+        <svg viewBox="0 0 98 96" xmlns="http://www.w3.org/2000/svg">
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M48.854 0C21.839 0 0 22 0 49.217c0 21.756 13.993 40.172 33.405 46.69 2.427.49 3.316-1.059 3.316-2.362 0-1.141-.08-5.052-.08-9.127-13.59 2.934-16.42-5.867-16.42-5.867-2.184-5.704-5.42-7.17-5.42-7.17-4.448-3.015.324-3.015.324-3.015 4.934.326 7.523 5.052 7.523 5.052 4.367 7.496 11.404 5.378 14.235 4.074.404-3.178 1.699-5.378 3.074-6.6-10.839-1.141-22.243-5.378-22.243-24.283 0-5.378 1.94-9.778 5.014-13.2-.485-1.222-2.184-6.275.486-13.038 0 0 4.125-1.304 13.426 5.052a46.97 46.97 0 0 1 12.214-1.63c4.125 0 8.33.571 12.213 1.63 9.302-6.356 13.427-5.052 13.427-5.052 2.67 6.763.97 11.816.485 13.038 3.155 3.422 5.015 7.822 5.015 13.2 0 18.905-11.404 23.06-22.324 24.283 1.78 1.548 3.316 4.481 3.316 9.126 0 6.6-.08 11.897-.08 13.526 0 1.304.89 2.853 3.316 2.364 19.412-6.52 33.405-24.935 33.405-46.691C97.707 22 75.788 0 48.854 0z"></path>
+        </svg>
+      </a>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <div class="status" id="status"><span class="dot" id="dot"></span><span id="statusText">Disconnected</span></div>
+        <div id="version" class="help"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <div>
+          <label>OBS Host</label>
+          <input id="host" placeholder="192.168.0.47" value="127.0.0.1" />
+        </div>
+        <div>
+          <label>Port</label>
+          <input id="port" type="number" value="4455" />
+        </div>
+        <div>
+          <label>Password</label>
+          <input id="password" type="password" placeholder="(as set in OBS)" />
+        </div>
+      </div>
+      <div style="margin-top:12px" class="row">
+        <button class="primary" id="btnConnect">Connect</button>
+        <button id="btnDisconnect" disabled>Disconnect</button>
+      </div>
+      <div class="help" style="margin-top:8px">Make sure OBS → <em>Tools → WebSocket Server Settings</em> has <strong>Enable WebSocket server</strong> checked, the port matches, and <strong>Enable only loopback</strong> is off for LAN use.</div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">🎙️ Audio — Mute/Unmute</h3>
+      <div class="grid">
+        <div>
+          <label>Input Name (exact)</label>
+          <input id="inputName" value="Mic/Aux" />
+        </div>
+        <div>
+          <label>Status</label>
+          <div id="muteState">—</div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="btnRefreshMute">Refresh</button>
+        <button id="btnToggleMute" class="primary" disabled>Toggle Mute</button>
+        <button id="btnMute">Mute</button>
+        <button id="btnUnmute">Unmute</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">📡 Streaming</h3>
+      <div class="row">
+        <div>State: <strong id="streamState">—</strong></div>
+        <button id="btnRefreshStream">Refresh</button>
+        <button id="btnStartStream" class="primary">Start Stream</button>
+        <button id="btnStopStream" class="warn">Stop Stream</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">🎬 Scenes (optional)</h3>
+      <div class="row">
+        <select id="scenes"></select>
+        <button id="btnReloadScenes">Reload</button>
+        <button id="btnSetScene" class="primary">Switch</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">🧪 Quick Actions</h3>
+      <div class="row">
+        <button id="btnStartRec">Start Recording</button>
+        <button id="btnStopRec" class="warn">Stop Recording</button>
+        <button id="btnSaveReplay">Save Replay Buffer</button>
+      </div>
+      <div class="help" style="margin-top:8px">These require the corresponding OBS features to be configured (recording path, replay buffer enabled, etc.).</div>
+    </div>
+
+    <div class="help">Security tip: If you access OBS from outside your LAN, put it behind a VPN or reverse proxy and use <code>wss://</code>. Don’t expose port 4455 directly to the internet.</div>
+  </div>
+
+  <script type="module">
+    import OBSWebSocket from 'https://esm.sh/obs-websocket-js@5';
+    const obs = new OBSWebSocket();
+
+    const $ = (id) => document.getElementById(id);
+    const setStatus = (ok, text) => {
+      $("dot").className = ok ? "dot ok" : "dot bad";
+      $("statusText").textContent = text;
+    };
+
+    function enabledWhenConnected(isConnected) {
+      $("btnDisconnect").disabled = !isConnected;
+      $("btnToggleMute").disabled = !isConnected;
+      ["btnMute","btnUnmute","btnRefreshMute","btnRefreshStream","btnStartStream","btnStopStream","btnReloadScenes","btnSetScene","btnStartRec","btnStopRec","btnSaveReplay"].forEach(id=>{
+        $(id).disabled = !isConnected;
+      });
+    }
+
+    async function connect() {
+      const host = $("host").value.trim();
+      const port = $("port").value.trim();
+      const pass = $("password").value;
+      try {
+        setStatus(false, "Connecting…");
+        await obs.connect(`ws://${host}:${port}`, pass);
+        setStatus(true, "Connected");
+        enabledWhenConnected(true);
+        const v = await obs.call('GetVersion');
+        $("version").textContent = `obs-websocket v${v.obsWebSocketVersion} · OBS v${v.obsVersion}`;
+        await refreshMute();
+        await refreshStream();
+        await loadScenes();
+      } catch (e) {
+        console.error(e);
+        setStatus(false, `Error: ${e.message || e}`);
+        enabledWhenConnected(false);
+      }
+    }
+
+    async function disconnect() {
+      try { await obs.disconnect(); } catch {}
+      setStatus(false, "Disconnected");
+      enabledWhenConnected(false);
+      $("version").textContent = "";
+    }
+
+    async function refreshMute() {
+      const inputName = $("inputName").value;
+      try {
+        const r = await obs.call('GetInputMute', { inputName });
+        $("muteState").innerHTML = r.inputMuted ? '<span class="muted">Muted</span>' : 'Live';
+        return r.inputMuted;
+      } catch (e) {
+        $("muteState").textContent = e.message || String(e);
+        return null;
+      }
+    }
+
+    async function setMute(muted) {
+      const inputName = $("inputName").value;
+      await obs.call('SetInputMute', { inputName, inputMuted: muted });
+      await refreshMute();
+    }
+
+    async function toggleMute() {
+      const cur = await refreshMute();
+      if (cur === null) return;
+      await setMute(!cur);
+    }
+
+    async function refreshStream() {
+      try {
+        const s = await obs.call('GetStreamStatus');
+        $("streamState").textContent = s.outputActive ? 'Streaming' : 'Stopped';
+      } catch (e) {
+        $("streamState").textContent = e.message || String(e);
+      }
+    }
+
+    async function startStream() { await obs.call('StartStream'); await refreshStream(); }
+    async function stopStream() { await obs.call('StopStream'); await refreshStream(); }
+
+    async function loadScenes() {
+      try {
+        const r = await obs.call('GetSceneList');
+        const sel = $("scenes");
+        sel.innerHTML = '';
+        r.scenes.forEach(sc => {
+          const o = document.createElement('option');
+          o.value = sc.sceneName; o.textContent = sc.sceneName; sel.appendChild(o);
+        });
+        // pre-select current
+        sel.value = r.currentProgramSceneName;
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    async function setScene() {
+      const sceneName = $("scenes").value;
+      await obs.call('SetCurrentProgramScene', { sceneName });
+    }
+
+    async function startRec(){ await obs.call('StartRecord'); }
+    async function stopRec(){ await obs.call('StopRecord'); }
+    async function saveReplay(){ try{ await obs.call('SaveReplayBuffer'); }catch(e){ alert(e.message||e); } }
+
+    obs.on('ConnectionClosed', () => { setStatus(false, 'Disconnected'); enabledWhenConnected(false); });
+
+    $("btnConnect").onclick = connect;
+    $("btnDisconnect").onclick = disconnect;
+    $("btnRefreshMute").onclick = refreshMute;
+    $("btnToggleMute").onclick = toggleMute;
+    $("btnMute").onclick = () => setMute(true);
+    $("btnUnmute").onclick = () => setMute(false);
+
+    $("btnRefreshStream").onclick = refreshStream;
+    $("btnStartStream").onclick = startStream;
+    $("btnStopStream").onclick = stopStream;
+
+    $("btnReloadScenes").onclick = loadScenes;
+    $("btnSetScene").onclick = setScene;
+
+    $("btnStartRec").onclick = startRec;
+    $("btnStopRec").onclick = stopRec;
+    $("btnSaveReplay").onclick = saveReplay;
+  </script>
+</body>
+</html>
